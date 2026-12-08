@@ -8,6 +8,7 @@ import * as AV from './avatar.js';
 import * as TCH from './teacher.js';
 import * as CLS from './class.js';
 import * as CON from './consumo.js';
+import * as VID from './vida.js';
 const SPOTS = {};
 
 const $ = (id) => document.getElementById(id);
@@ -497,6 +498,7 @@ $('go').onclick = async () => {
     await DST.init({ S: () => S, scene, colliders, inst, doors, markers, labelSprite });
     await SCM.init({ S: () => S, save, hud, scene, colliders, inst, speak, loadChar, npcMix, doors, SPOTS, gain: ECO.gain, toast: ECO.toast });
     await CON.init({ S: () => S, save, hud, scene, colliders, inst, doors, SPOTS });
+    await VID.init({ S: () => S, save, hud, scene, colliders, inst, doors, SPOTS });
     $('loading').classList.add('hidden');
     requestAnimationFrame(step);
     if (Q.get('auto')) {
