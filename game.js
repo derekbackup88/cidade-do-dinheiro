@@ -3,6 +3,8 @@ import { GLTFLoader } from './GLTFLoader.js';
 import { PLACES } from './content.js';
 import * as ECO from './economy.js';
 import * as SCM from './scams.js';
+import * as DST from './districts.js';
+import * as AV from './avatar.js';
 const SPOTS = {};
 
 const $ = (id) => document.getElementById(id);
@@ -102,7 +104,7 @@ const MODEL = {
   juros: ['com/building-f', 10], sonhos: ['sub/building-type-n', 11], cuidar: ['sub/building-type-e', 11], organizar: ['com/building-k', 10],
 };
 // ordem dos prédios pelos slots, alternando alto e baixo
-const ORDER = ['mercado', 'banco', 'bolsa', 'cofrinho', 'receita', 'cripto', 'juros', 'sonhos', 'cuidar', 'organizar'];
+const ORDER = ['cofrinho', 'sonhos', 'banco', 'bolsa', 'cuidar', 'organizar', 'receita', 'cripto', 'mercado', 'juros'];
 
 function labelSprite(p) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 160;
@@ -154,6 +156,7 @@ async function buildWorld() {
   for (const sz of [-1, 1]) for (let x = -84; x <= 84; x += 14) {
     if (Math.abs(x) < 12) continue;
     const t = houses[(k++ * 7) % houses.length];
+    if ((sz < 0 && (x === -70 || x === 70)) || (sz > 0 && x === 14)) continue;
     const h = await inst(`models/sub/building-type-${t}.glb`, 10);
     h.position.set(x, 0, sz * 38); h.rotation.y = sz > 0 ? Math.PI : 0; scene.add(h);
     colliders.push({ x, z: sz * 38, hw: 7, hd: 5.5 });
@@ -218,6 +221,7 @@ async function spawnPlayer() {
   player = await loadChar(S.avatar, 2.6);
   player.obj.position.set(0, 0, 8); scene.add(player.obj); player.play('idle');
   player.heading = Math.PI;
+  AV.apply(player);
 }
 
 // ---------- controles ----------
@@ -238,7 +242,7 @@ function moveJoy(e) {
 }
 
 // ---------- loop ----------
-let snapCam = true;
+let snapCam = true, lastCloset = false;
 let near = null, last = performance.now();
 const cam = new THREE.Vector3(0, 24, 38);
 function step(now) {
@@ -259,10 +263,13 @@ function step(now) {
   }
   if (player) {
     const p = player.obj.position;
-    cam.set(p.x, 42, p.z + 13);
-    if (snapCam) { camera.position.copy(cam); snapCam = false; } else camera.position.lerp(cam, Math.min(1, dt * 5));
-    camera.lookAt(p.x, 1, p.z - 1);
+    const closet = AV.isOpen();
+    if (closet !== lastCloset) { lastCloset = closet; scene.traverse((o) => { if (o.isSprite) o.visible = !closet; }); if (closet) player.obj.rotation.y = 0; }
+    if (closet) { cam.set(p.x, 3.6, p.z + 12); player.obj.rotation.y += dt * 0.9; player.play('idle'); } else cam.set(p.x, 56, p.z + 17);
+    if (snapCam) { camera.position.copy(cam); snapCam = false; } else camera.position.lerp(cam, Math.min(1, dt * (closet ? 6 : 5)));
+    if (closet) camera.lookAt(p.x, -0.9, p.z); else camera.lookAt(p.x, 1, p.z - 1);
     sun.position.set(p.x - 30, 70, p.z + 25); sun.target.position.copy(p);
+    DST.tick(p.x);
     near = null; let best = 6;
     for (const id in doors) { const d = Math.hypot(doors[id].x - p.x, doors[id].z - p.z); if (d < best) { best = d; near = id; } }
     const nb = $('near');
@@ -295,7 +302,7 @@ function teleport(id) {
 const modalOpen = () => !$('modal').classList.contains('hidden');
 const panelOpen = () => !$('panel').classList.contains('hidden');
 function hud() {
-  $('coins').textContent = S.coins; $('stars').textContent = totalStars();
+  $('coins').textContent = S.coins; $('stars').textContent = totalStars(); $('smax').textContent = PLACES.length * 3;
   $('who').textContent = '🙂 ' + (S.name || 'Explorador');
   $('wbtn').textContent = '💼 Carteira' + (S.debt > 0.5 ? ' ⚠️' : '');
   const pj = $('proj');
@@ -310,6 +317,7 @@ function openSpot(id) { if (SPOTS[id]) return SPOTS[id].open(id); return openPla
 $('mbtn').addEventListener('click', openMissions);
 $('menu').addEventListener('click', openMenu);
 $('wbtn').addEventListener('click', () => ECO.openWallet());
+$('vbtn').addEventListener('click', () => AV.openCloset());
 
 function closeModal() { $('modal').classList.add('hidden'); try { speechSynthesis.cancel(); } catch (e) {} }
 function closePanel() { $('panel').classList.add('hidden'); }
@@ -329,7 +337,7 @@ function openMenu() {
   <label>Faixa de idade</label><div class="seg" id="mb">${Object.keys(BANDS).map((k) => `<button data-b="${k}" class="${S.band === k ? 'on' : ''}">${BANDS[k]}</button>`).join('')}</div>
   <button class="big alt" id="chg">Trocar personagem / nome</button>
   <button class="big" id="rst" style="background:#ef4444;box-shadow:0 4px 0 #991b1b">Apagar progresso</button>
-  <p class="tiny">Cidade do Dinheiro v1 · Modelos 3D Kenney (CC0)</p>`;
+  <p class="tiny">FINANCITY v2 · Modelos 3D Kenney (CC0)</p>`;
   $('panel').classList.remove('hidden');
   $('x').onclick = closePanel;
   $('pbody').querySelectorAll('#mb button').forEach((b) => (b.onclick = () => { S.band = b.dataset.b; save(); openMenu(); }));
@@ -377,6 +385,7 @@ function openPlace(id) {
     else if (p.activity === 'juros') actJuros(shell, reward, S.band);
     else if (p.activity === 'sonho') actSonho(shell, reward, S.band, hud, save, () => S);
     else if (p.activity === 'orcamento') actOrc(shell, reward, S.band);
+    else if (DST.ACT[p.activity]) DST.ACT[p.activity](shell, reward, S.band);
   };
   $('modal').classList.remove('hidden');
   lesson();
@@ -465,7 +474,7 @@ $('go').onclick = async () => {
   S.name = $('nm').value.trim().slice(0, 14); save();
   $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); hud();
   const oldPos = player ? player.obj.position.clone() : null;
-  await spawnPlayer(); if (oldPos) player.obj.position.copy(oldPos);
+  await spawnPlayer(); if (oldPos) player.obj.position.copy(oldPos); else { player.obj.position.set(DST.START_X[S.band] || 0, 0, 8); snapCam = true; }
 };
 
 // ---------- boot ----------
@@ -475,6 +484,8 @@ $('go').onclick = async () => {
     await buildWorld();
     await spawnPlayer();
     ECO.init({ S: () => S, save, hud, scene, colliders, inst, speak, modalOpen, panelOpen, closePanel, lookAt: (x, z) => { if (player) { player.obj.position.set(x + 4, 0, z + 10); snapCam = true; } } });
+    AV.init({ S: () => S, save, hud, closePanel, toast: ECO.toast, taxOn: ECO.taxOn, player: () => player }); AV.apply(player);
+    await DST.init({ S: () => S, scene, colliders, inst, doors, markers, labelSprite });
     await SCM.init({ S: () => S, save, hud, scene, colliders, inst, speak, loadChar, npcMix, doors, SPOTS, gain: ECO.gain, toast: ECO.toast });
     $('loading').classList.add('hidden');
     requestAnimationFrame(step);
@@ -487,4 +498,4 @@ $('go').onclick = async () => {
   } catch (e) { $('loadmsg').textContent = 'Erro ao carregar: ' + e.message; console.error(e); }
 })();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-window.__g = { teleport, doors, eco: ECO._dbg, scm: SCM._dbg, ECO, S: () => S };
+window.__g = { getPlayer: () => player, THREE, scene, teleport, doors, eco: ECO._dbg, scm: SCM._dbg, ECO, S: () => S };

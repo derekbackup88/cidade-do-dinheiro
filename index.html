@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0ea5e9">
-<title>Cidade do Dinheiro</title>
+<title>FINANCITY</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -13,10 +13,10 @@
 </head>
 <body>
 <canvas id="gl"></canvas>
-<div id="loading"><div class="logo">🏙️</div><h1>Cidade do Dinheiro</h1><p id="loadmsg">Carregando a cidade…</p><div class="bar"><i id="loadbar"></i></div></div>
+<div id="loading"><div class="logo">🏙️</div><h1>FINANCITY</h1><p id="loadmsg">Carregando a cidade…</p><div class="bar"><i id="loadbar"></i></div></div>
 
 <div id="start" class="screen hidden"><div class="card">
-  <h1>🏙️ Cidade do Dinheiro</h1>
+  <h1>🏙️ FINANCITY</h1>
   <p class="sub">Explore, aprenda e realize sonhos!</p>
   <label>Seu nome<input id="nm" maxlength="14" placeholder="Digite seu nome" autocomplete="off"></label>
   <label>Sua idade</label>
@@ -31,11 +31,13 @@
   <div class="top">
     <div class="pill" id="who">🙂</div>
     <div class="pill">🪙 <b id="coins">0</b></div>
-    <div class="pill">⭐ <b id="stars">0</b>/30</div>
+    <div class="pill">⭐ <b id="stars">0</b>/<span id="smax">30</span></div>
     <button class="pill btn" id="mbtn">🎯 Missões</button>
+    <button class="pill btn" id="vbtn">👕 Visual</button>
     <button class="pill btn" id="wbtn">💼 Carteira</button>
     <button class="pill btn" id="menu">⚙️</button>
   </div>
+  <div id="zone" class="pill"></div>
   <div id="proj" class="pill hidden"></div>
   <div id="near" class="hidden"><button id="enter" class="big"></button></div>
   <div id="joy"><i id="knob"></i></div>

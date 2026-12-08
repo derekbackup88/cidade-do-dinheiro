@@ -49,7 +49,7 @@ function addCity(tax, withTurma) {
   if (now > before) { for (let i = before; i < now; i++) buildImprovement(i); setTimeout(() => celebrate(TIERS[now - 1]), 1800); }
 }
 function celebrate(t) {
-  if (C.modalOpen()) return setTimeout(() => celebrate(t), 4000);
+  if (C.modalOpen() || C.panelOpen()) return setTimeout(() => celebrate(t), 4000);
   const m = $('mbody'); m.className = 'card wide band-' + S().band;
   m.innerHTML = `<h2>${t.emoji} A cidade ganhou: ${t.name}!</h2><p class="lesson">Os impostos que você e a turma pagaram construíram isso. É assim que o imposto volta para todo mundo: praças, parques e escolas.</p><button class="big alt" id="ok">Ver na cidade</button>`;
   $('modal').classList.remove('hidden'); $('ok').onclick = () => $('modal').classList.add('hidden');
@@ -78,7 +78,7 @@ async function buildImprovement(i) {
     const fr = new THREE.Mesh(new THREE.BoxGeometry(8, 4.4, 0.6), mat(0x0f172a)); fr.position.set(0, 5.4, 0); g.add(fr);
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const k = c.getContext('2d');
     const gr = k.createLinearGradient(0, 0, 512, 256); gr.addColorStop(0, '#0ea5e9'); gr.addColorStop(1, '#22c55e'); k.fillStyle = gr; k.fillRect(0, 0, 512, 256);
-    k.fillStyle = '#fff'; k.textAlign = 'center'; k.font = '800 54px system-ui,sans-serif'; k.fillText('Cidade do Dinheiro', 256, 105); k.font = '700 36px system-ui,sans-serif'; k.fillText('Obrigado pelos impostos!', 256, 170);
+    k.fillStyle = '#fff'; k.textAlign = 'center'; k.font = '800 54px system-ui,sans-serif'; k.fillText('FINANCITY', 256, 105); k.font = '700 36px system-ui,sans-serif'; k.fillText('Obrigado pelos impostos!', 256, 170);
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
     const sc = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 3.7), new THREE.MeshBasicMaterial({ map: tx })); sc.position.set(0, 5.4, 0.32); g.add(sc);
     C.colliders.push({ x, z, hw: 4, hd: 0.8 });
@@ -195,3 +195,5 @@ export function init(ctx) {
   setInterval(tick, 15000);
 }
 export const _dbg = { triggerEvent, demand, price, ITEMS };
+
+export function taxOn(price) { const t = Math.floor(price * TAX); const s = S(); s.taxPaid = (s.taxPaid || 0) + t; addCity(t, true); }

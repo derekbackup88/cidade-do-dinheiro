@@ -1,4 +1,4 @@
-Cidade do Dinheiro (v1) - PWA de educacao financeira, 4 a 14 anos
+FINANCITY - PWA de educacao financeira, 4 a 14 anos
 
 Como rodar:
 1) Teste local: dentro desta pasta, rode "python3 -m http.server 8000" e abra http://localhost:8000
