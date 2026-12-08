@@ -10,6 +10,7 @@ import * as CLS from './class.js';
 import * as CON from './consumo.js';
 import * as VID from './vida.js';
 import * as MUS from './museu.js';
+import * as JAR from './jardim.js';
 const SPOTS = {};
 
 const $ = (id) => document.getElementById(id);
@@ -501,6 +502,7 @@ $('go').onclick = async () => {
     await CON.init({ S: () => S, save, hud, scene, colliders, inst, doors, SPOTS });
     await VID.init({ S: () => S, save, hud, scene, colliders, inst, doors, SPOTS });
     await MUS.init({ S: () => S, save, hud, scene, colliders, inst, doors, SPOTS });
+    await JAR.init({ S: () => S, save, hud, scene, colliders, inst, doors, SPOTS });
     $('loading').classList.add('hidden');
     requestAnimationFrame(step);
     if (Q.get('auto')) {
