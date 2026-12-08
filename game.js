@@ -5,6 +5,7 @@ import * as ECO from './economy.js';
 import * as SCM from './scams.js';
 import * as DST from './districts.js';
 import * as AV from './avatar.js';
+import * as TCH from './teacher.js';
 const SPOTS = {};
 
 const $ = (id) => document.getElementById(id);
@@ -336,12 +337,14 @@ function openMenu() {
   $('pbody').innerHTML = `<div class="top-line"><h2>⚙️ Menu</h2><button class="sm" id="x">Fechar</button></div>
   <label>Faixa de idade</label><div class="seg" id="mb">${Object.keys(BANDS).map((k) => `<button data-b="${k}" class="${S.band === k ? 'on' : ''}">${BANDS[k]}</button>`).join('')}</div>
   <button class="big alt" id="chg">Trocar personagem / nome</button>
+  <button class="big alt" id="prof" style="background:#7c3aed;box-shadow:0 4px 0 #5b21b6">👩‍🏫 Painel do Professor</button>
   <button class="big" id="rst" style="background:#ef4444;box-shadow:0 4px 0 #991b1b">Apagar progresso</button>
   <p class="tiny">FINANCITY v2 · Modelos 3D Kenney (CC0)</p>`;
   $('panel').classList.remove('hidden');
   $('x').onclick = closePanel;
   $('pbody').querySelectorAll('#mb button').forEach((b) => (b.onclick = () => { S.band = b.dataset.b; save(); openMenu(); }));
   $('chg').onclick = () => { closePanel(); showStart(); };
+  $('prof').onclick = () => TCH.open();
   $('rst').onclick = () => { if ($('rst').dataset.s) { S = { name: S.name, band: S.band, avatar: S.avatar, stars: {}, coins: 0, project: null, reserve: 0, debt: 0, city: 0, taxPaid: 0, bag: {}, toReport: [], reported: 0 }; save(); hud(); closePanel(); } else { $('rst').dataset.s = 1; $('rst').textContent = 'Toque de novo para confirmar'; } };
 }
 
@@ -484,6 +487,7 @@ $('go').onclick = async () => {
     await buildWorld();
     await spawnPlayer();
     ECO.init({ S: () => S, save, hud, scene, colliders, inst, speak, modalOpen, panelOpen, closePanel, lookAt: (x, z) => { if (player) { player.obj.position.set(x + 4, 0, z + 10); snapCam = true; } } });
+    TCH.init({ S: () => S, closePanel, toast: ECO.toast, speak });
     AV.init({ S: () => S, save, hud, closePanel, toast: ECO.toast, taxOn: ECO.taxOn, player: () => player }); AV.apply(player);
     await DST.init({ S: () => S, scene, colliders, inst, doors, markers, labelSprite });
     await SCM.init({ S: () => S, save, hud, scene, colliders, inst, speak, loadChar, npcMix, doors, SPOTS, gain: ECO.gain, toast: ECO.toast });

@@ -23,10 +23,22 @@ const EVENTS = [
   { emoji: '📱', t: 'A tela do seu celular quebrou!', cost: { a: 10, b: 22, c: 40 } },
 ];
 const brl = (n) => '🪙 ' + Math.round(n);
-const price = (it) => Math.max(1, Math.round(it.base * Math.min(2, Math.max(0.6, 1 + 0.12 * demand[it.id]))));
+const price = (it) => Math.max(1, Math.round(it.base * Math.min(2, Math.max(0.6, 1 + 0.12 * demand[it.id])) * mult()));
 const tag = (it) => (demand[it.id] >= 2 ? '📈 Em alta' : demand[it.id] <= -1.5 ? '🏷️ Liquidação' : '');
 const tierNow = () => TIERS.filter((t) => S().city >= t.need).length;
 const S = () => C.S();
+const BASE_SELIC = 10.5;
+const sel = () => (S().macro && S().macro.selic) || BASE_SELIC;
+export const selicNow = () => sel();
+export const rateOf = (band) => RATE[band] * sel() / BASE_SELIC;
+const evNow = () => { const m = S().macro; return m && m.ev && Date.now() < m.until ? m.ev : null; };
+const mult = () => (evNow() === 'inflacao' ? 1.5 : evNow() === 'black' ? 0.6 : 1);
+export function macroState() { const m = S().macro || {}; const ev = evNow(); return { ev, left: ev ? Math.max(0, Math.round((m.until - Date.now()) / 1000)) : 0, selic: sel() }; }
+export function setEvent(ev, secs) { const s = S(); s.macro = s.macro || {}; s.macro.ev = ev; s.macro.until = ev ? Date.now() + secs * 1000 : 0;
+  if (ev === 'black') for (const k in demand) demand[k] = Math.min(6, demand[k] + 2.5);
+  if (ev === 'inflacao') for (const k in demand) demand[k] = Math.min(6, demand[k] + 1);
+  C.save(); C.hud(); }
+export function setSelic(v) { const s = S(); s.macro = s.macro || {}; s.macro.selic = v; C.save(); C.hud(); }
 
 export function toast(msg, ms = 3200) {
   const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
@@ -106,7 +118,7 @@ export async function buildAll() { for (let i = 0; i < tierNow(); i++) await bui
 let lastEv = performance.now() - 15000;
 export function triggerEvent(i) {
   const s = S(); const band = s.band;
-  const ev = EVENTS[i == null ? Math.floor(Math.random() * EVENTS.length) : i]; const cost = ev.cost[band];
+  const ev = EVENTS[i == null ? Math.floor(Math.random() * EVENTS.length) : i]; const cost = Math.round(ev.cost[band] * (evNow() === 'inflacao' ? 1.5 : 1));
   lastEv = performance.now();
   const m = $('mbody'); m.className = 'card wide band-' + band;
   const hasRes = s.reserve >= cost;
@@ -123,9 +135,9 @@ export function triggerEvent(i) {
   $('sp').onclick = () => C.speak(ev.t + ` Custa ${cost} moedas.`);
   if ($('r')) $('r').onclick = () => { s.reserve -= cost; fin('✅ Você estava preparado! A <b>Reserva de Emergência</b> resolveu na hora, sem dívida e sem susto.'); };
   if ($('c')) $('c').onclick = () => { s.coins -= cost; fin('Você pagou com suas moedas, mas ficou com menos para os sonhos. Uma <b>reserva</b> guardada antes teria protegido você. Guarde um pouco na 💼 Carteira!'); };
-  if ($('l')) $('l').onclick = () => { s.debt += cost; const r = RATE[band];
+  if ($('l')) $('l').onclick = () => { s.debt += cost; const r = rateOf(band);
     fin(band === 'a' ? 'Você pediu emprestado e precisa devolver. Dá para pagar com moedas na 💼 Carteira. Quem se prepara antes não precisa pedir emprestado!'
-      : `🏦 Você pegou ${brl(cost)} emprestado. Os <b>juros compostos</b> (${Math.round(r * 100)}% por minuto) fazem a dívida crescer sozinha, juros sobre juros. Pague logo na 💼 Carteira!`); };
+      : `🏦 Você pegou ${brl(cost)} emprestado. Os <b>juros compostos</b> (${(r * 100).toFixed(1).replace('.', ',')}% por minuto) fazem a dívida crescer sozinha, juros sobre juros. Pague logo na 💼 Carteira!`); };
 }
 function maybeEvent() {
   if ($('hud').classList.contains('hidden') || C.modalOpen() || C.panelOpen()) return;
@@ -135,8 +147,10 @@ function maybeEvent() {
 
 // ---------- tick da turma (oferta e procura) e dívida ----------
 function tick() {
-  const s = S(); const r = RATE[s.band];
+  const s = S(); const r = rateOf(s.band);
   if (s.debt > 0) s.debt *= Math.pow(1 + r, 15 / 60);
+  if (s.reserve > 0) s.reserve *= 1 + 0.005 * (sel() / BASE_SELIC) * (15 / 60);
+  if (evNow() === 'black') for (let i = 0; i < 3; i++) { const it = ITEMS[Math.floor(Math.random() * 4)]; demand[it.id] = Math.min(6, demand[it.id] + 0.8); }
   for (const k in demand) demand[k] = Math.max(-3, demand[k] - 0.4);
   const picks = [ITEMS[Math.floor(Math.random() * 4)], ITEMS[Math.floor(Math.random() * 4)]];
   for (const it of picks) { const before = tag(it); demand[it.id] = Math.min(6, demand[it.id] + 1.2);
@@ -156,10 +170,10 @@ export function openWallet(keep) {
   <div class="kv"><span>🪙 Moedas</span><b>${brl(s.coins)}</b></div>
   <h3>🛟 Reserva de Emergência</h3>
   <p class="sub">${band === 'a' ? 'Um cofrinho para quando acontecer uma surpresa.' : 'Dinheiro guardado só para imprevistos. Ninguém sabe quando vão acontecer!'}</p>
-  <div class="kv"><span>Guardado</span><b>${brl(s.reserve)}</b></div>
+  <div class="kv"><span>Guardado</span><b>${brl(s.reserve)}</b></div>${band === 'a' ? '' : `<p class="tiny">Rende ${(0.5 * sel() / BASE_SELIC).toFixed(2).replace('.', ',')}% por minuto (Selic ${sel().toString().replace('.', ',')}% ao ano)</p>`}
   <div class="seg"><button id="g10" ${s.coins < 10 ? 'disabled' : ''}>Guardar 10</button><button id="g50" ${s.coins < 50 ? 'disabled' : ''}>Guardar 50</button><button id="t10" ${s.reserve < 10 ? 'disabled' : ''}>Tirar 10</button></div>
   ${s.debt > 0.5 ? `<h3>🏦 Dívida</h3><div class="kv"><span>Você deve</span><b style="color:#dc2626">${brl(Math.ceil(s.debt))}</b></div>
-    ${band === 'a' ? '' : `<p class="exp">Juros compostos de ${Math.round(RATE[band] * 100)}% por minuto: em 5 minutos sem pagar, você deve ${brl(Math.ceil(s.debt * Math.pow(1 + RATE[band], 5)))}.</p>`}
+    ${band === 'a' ? '' : `<p class="exp">Juros compostos de ${(rateOf(band) * 100).toFixed(1).replace('.', ',')}% por minuto (depende da Selic, hoje ${sel().toString().replace('.', ',')}% ao ano): em 5 minutos sem pagar, você deve ${brl(Math.ceil(s.debt * Math.pow(1 + rateOf(band), 5)))}.</p>`}
     <div class="seg"><button id="p10" ${s.coins < 1 ? 'disabled' : ''}>Pagar 10</button><button id="pall" ${s.coins < 1 ? 'disabled' : ''}>Pagar tudo (se der)</button></div>` : ''}
   <h3>🏛️ Barra da Cidade</h3>
   <p class="sub">${band === 'a' ? 'Um pedacinho das moedas vai para a cidade. Assim ela fica mais bonita!' : `Imposto de ${TAX * 100}% nas moedas ganhas e nas compras. Você pagou ${brl(s.taxPaid || 0)} até agora. A turma (simulada) paga junto.`}</p>
@@ -189,7 +203,7 @@ export function openWallet(keep) {
 
 export function init(ctx) {
   C = ctx; const s = S();
-  for (const [k, v] of [['reserve', 0], ['debt', 0], ['city', 0], ['taxPaid', 0], ['bag', {}]]) if (s[k] == null) s[k] = v;
+  for (const [k, v] of [['macro', {}], ['reserve', 0], ['debt', 0], ['city', 0], ['taxPaid', 0], ['bag', {}]]) if (s[k] == null) s[k] = v;
   buildAll();
   setInterval(maybeEvent, 5000);
   setInterval(tick, 15000);

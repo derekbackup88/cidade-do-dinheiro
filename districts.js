@@ -1,6 +1,7 @@
 // Fatia 2: bairros por faixa etária + 3 novos lugares (Notas e Moedas, Pix, Tesouro).
 import * as THREE from 'three';
 import { PLACES } from './content.js';
+import { selicNow } from './economy.js';
 let C = null;
 const $ = (id) => document.getElementById(id);
 const S = () => C.S();
@@ -109,12 +110,12 @@ ACT.pix = (shell, done, band) => {
 };
 ACT.tesouro = (shell, done, band) => {
   const btc = shuffle([25, -30, 10, -20, 35, -15]);
-  const rate = band === 'a' ? 2 : 1; // % ao mês do Tesouro (simplificado)
+  const rate = band === 'a' ? 2 : Math.round(selicNow() / 12 * 100) / 100; // % ao mês do Tesouro Selic (Selic/12)
   const run = (pct) => {
     let m = 0; let t = 100 * (1 - pct / 100), b = 100 * pct / 100; const hist = [];
     const draw = () => {
       const tot = t + b; const mx = Math.max(130, tot * 1.15);
-      shell(`<p class="sub">Mês ${m} de 6 · Tesouro rende ${rate}% ao mês · Bitcoin sobe e desce</p>
+      shell(`<p class="sub">Mês ${m} de 6 · Tesouro rende ${String(rate).replace('.', ',')}% ao mês · Bitcoin sobe e desce</p>
         <div class="kv"><span>🏛️ Tesouro</span><b>${brl(t)}</b></div><div class="kv"><span>₿ Bitcoin</span><b>${brl(b)}</b></div><div class="kv"><span>Total</span><b>${brl(tot)}</b></div>
         <div class="bars" style="height:90px">${hist.concat([tot]).map((h) => `<div style="height:${Math.max(12, Math.round((h / mx) * 90))}px;background:${h >= 100 ? '#22c55e' : '#ef4444'}">${Math.round(h)}</div>`).join('')}</div>
         <button class="big alt" id="ad">${m < 6 ? 'Avançar 1 mês ▶' : 'Ver resultado ▶'}</button>`);
