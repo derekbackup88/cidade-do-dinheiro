@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './GLTFLoader.js';
 import { PLACES } from './content.js';
+import * as ECO from './economy.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -11,7 +12,7 @@ const brl = (n) => 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2,
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------- estado salvo ----------
-let S = { name: '', band: 'b', avatar: 'a', stars: {}, coins: 0, project: null };
+let S = { name: '', band: 'b', avatar: 'a', stars: {}, coins: 0, project: null, reserve: 0, debt: 0, city: 0, taxPaid: 0, bag: {} };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const totalStars = () => Object.values(S.stars).reduce((a, b) => a + b, 0);
@@ -294,6 +295,7 @@ const panelOpen = () => !$('panel').classList.contains('hidden');
 function hud() {
   $('coins').textContent = S.coins; $('stars').textContent = totalStars();
   $('who').textContent = '🙂 ' + (S.name || 'Explorador');
+  $('wbtn').textContent = '💼 Carteira' + (S.debt > 0.5 ? ' ⚠️' : '');
   const pj = $('proj');
   if (S.project) { pj.classList.remove('hidden'); pj.textContent = `🌈 ${S.project.name}: ${brl(S.project.monthly)}/mês`; } else pj.classList.add('hidden');
 }
@@ -304,6 +306,7 @@ const starsTxt = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
 $('enter').addEventListener('click', () => near && openPlace(near));
 $('mbtn').addEventListener('click', openMissions);
 $('menu').addEventListener('click', openMenu);
+$('wbtn').addEventListener('click', () => ECO.openWallet());
 
 function closeModal() { $('modal').classList.add('hidden'); try { speechSynthesis.cancel(); } catch (e) {} }
 function closePanel() { $('panel').classList.add('hidden'); }
@@ -328,7 +331,7 @@ function openMenu() {
   $('x').onclick = closePanel;
   $('pbody').querySelectorAll('#mb button').forEach((b) => (b.onclick = () => { S.band = b.dataset.b; save(); openMenu(); }));
   $('chg').onclick = () => { closePanel(); showStart(); };
-  $('rst').onclick = () => { if ($('rst').dataset.s) { S = { name: S.name, band: S.band, avatar: S.avatar, stars: {}, coins: 0, project: null }; save(); hud(); closePanel(); } else { $('rst').dataset.s = 1; $('rst').textContent = 'Toque de novo para confirmar'; } };
+  $('rst').onclick = () => { if ($('rst').dataset.s) { S = { name: S.name, band: S.band, avatar: S.avatar, stars: {}, coins: 0, project: null, reserve: 0, debt: 0, city: 0, taxPaid: 0, bag: {} }; save(); hud(); closePanel(); } else { $('rst').dataset.s = 1; $('rst').textContent = 'Toque de novo para confirmar'; } };
 }
 
 // ---------- lugar: lição → quiz → atividade ----------
@@ -352,8 +355,8 @@ function openPlace(id) {
       const good = opts[+b.dataset.i] === ok;
       b.classList.add(good ? 'ok' : 'bad');
       if (!good) $('o').querySelectorAll('.opt').forEach((x) => { if (opts[+x.dataset.i] === ok) x.classList.add('ok'); });
-      if (good) { correct++; S.coins += 10; hud(); }
-      $('fb').innerHTML = `<div class="exp">${good ? '✅ Muito bem! +10 🪙' : '💡 Quase!'} ${esc(why)}</div><button class="big alt" id="nx">${qi + 1 < c.q.length ? 'Próxima ▶' : 'Continuar ▶'}</button>`;
+      if (good) { correct++; ECO.gain(10); }
+      $('fb').innerHTML = `<div class="exp">${good ? '✅ Muito bem! +9 🪙 (1 de imposto)' : '💡 Quase!'} ${esc(why)}</div><button class="big alt" id="nx">${qi + 1 < c.q.length ? 'Próxima ▶' : 'Continuar ▶'}</button>`;
       $('nx').onclick = () => { qi++; if (qi < c.q.length) quiz(); else if (p.activity) activity(); else finish(1); };
     }));
   };
@@ -365,7 +368,7 @@ function openPlace(id) {
     shell(`<h2>${starsTxt(stars)}</h2><p class="lesson">Você acertou ${correct} de ${c.q.length} perguntas${extra && p.activity ? ' e fez a atividade' : ''}!</p>${all ? '<div class="exp">🏆 Você visitou todos os lugares! Mestre do Dinheiro!</div>' : ''}<button class="big alt" id="rp">Jogar de novo</button><button class="big" id="ok">Voltar à cidade</button>`);
     $('rp').onclick = () => openPlace(id); $('ok').onclick = closeModal;
   };
-  const reward = (n) => { S.coins += n; hud(); finish(1); };
+  const reward = (n) => { ECO.gain(n); finish(1); };
   const activity = () => {
     if (p.activity === 'troco') actTroco(shell, reward, S.band);
     else if (p.activity === 'juros') actJuros(shell, reward, S.band);
@@ -468,6 +471,7 @@ $('go').onclick = async () => {
   try {
     await buildWorld();
     await spawnPlayer();
+    ECO.init({ S: () => S, save, hud, scene, colliders, inst, speak, modalOpen, panelOpen, closePanel, lookAt: (x, z) => { if (player) { player.obj.position.set(x + 4, 0, z + 10); snapCam = true; } } });
     $('loading').classList.add('hidden');
     requestAnimationFrame(step);
     if (Q.get('auto')) {
@@ -479,4 +483,4 @@ $('go').onclick = async () => {
   } catch (e) { $('loadmsg').textContent = 'Erro ao carregar: ' + e.message; console.error(e); }
 })();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-window.__g = { teleport, doors };
+window.__g = { teleport, doors, eco: ECO._dbg, ECO, S: () => S };
