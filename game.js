@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from './GLTFLoader.js';
 import { PLACES } from './content.js';
 import * as ECO from './economy.js';
+import * as SCM from './scams.js';
+const SPOTS = {};
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -12,7 +14,7 @@ const brl = (n) => 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2,
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------- estado salvo ----------
-let S = { name: '', band: 'b', avatar: 'a', stars: {}, coins: 0, project: null, reserve: 0, debt: 0, city: 0, taxPaid: 0, bag: {} };
+let S = { name: '', band: 'b', avatar: 'a', stars: {}, coins: 0, project: null, reserve: 0, debt: 0, city: 0, taxPaid: 0, bag: {}, toReport: [], reported: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const totalStars = () => Object.values(S.stars).reduce((a, b) => a + b, 0);
@@ -220,7 +222,7 @@ async function spawnPlayer() {
 
 // ---------- controles ----------
 const keys = {};
-addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; if ((e.key === 'Enter' || e.key.toLowerCase() === 'e') && !modalOpen() && near) openPlace(near); });
+addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; if ((e.key === 'Enter' || e.key.toLowerCase() === 'e') && !modalOpen() && near) openSpot(near); });
 addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 const joy = { x: 0, y: 0, id: null };
 const joyEl = $('joy'), knob = $('knob');
@@ -264,7 +266,7 @@ function step(now) {
     near = null; let best = 6;
     for (const id in doors) { const d = Math.hypot(doors[id].x - p.x, doors[id].z - p.z); if (d < best) { best = d; near = id; } }
     const nb = $('near');
-    if (near && !modalOpen()) { nb.classList.remove('hidden'); const pl = PLACES.find((q) => q.id === near); $('enter').textContent = `${pl.emoji} Entrar: ${pl.name}`; }
+    if (near && !modalOpen()) { nb.classList.remove('hidden'); const pl = PLACES.find((q) => q.id === near) || SPOTS[near]; $('enter').textContent = SPOTS[near] ? `${pl.emoji} ${near === 'posto' ? 'Entrar: ' : ''}${pl.name}` : `${pl.emoji} Entrar: ${pl.name}`; }
     else nb.classList.add('hidden');
     player.mixer.update(dt);
   }
@@ -303,7 +305,8 @@ const speak = (t) => { try { speechSynthesis.cancel(); const u = new SpeechSynth
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const starsTxt = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
 
-$('enter').addEventListener('click', () => near && openPlace(near));
+$('enter').addEventListener('click', () => near && openSpot(near));
+function openSpot(id) { if (SPOTS[id]) return SPOTS[id].open(id); return openPlace(id); }
 $('mbtn').addEventListener('click', openMissions);
 $('menu').addEventListener('click', openMenu);
 $('wbtn').addEventListener('click', () => ECO.openWallet());
@@ -331,7 +334,7 @@ function openMenu() {
   $('x').onclick = closePanel;
   $('pbody').querySelectorAll('#mb button').forEach((b) => (b.onclick = () => { S.band = b.dataset.b; save(); openMenu(); }));
   $('chg').onclick = () => { closePanel(); showStart(); };
-  $('rst').onclick = () => { if ($('rst').dataset.s) { S = { name: S.name, band: S.band, avatar: S.avatar, stars: {}, coins: 0, project: null, reserve: 0, debt: 0, city: 0, taxPaid: 0, bag: {} }; save(); hud(); closePanel(); } else { $('rst').dataset.s = 1; $('rst').textContent = 'Toque de novo para confirmar'; } };
+  $('rst').onclick = () => { if ($('rst').dataset.s) { S = { name: S.name, band: S.band, avatar: S.avatar, stars: {}, coins: 0, project: null, reserve: 0, debt: 0, city: 0, taxPaid: 0, bag: {}, toReport: [], reported: 0 }; save(); hud(); closePanel(); } else { $('rst').dataset.s = 1; $('rst').textContent = 'Toque de novo para confirmar'; } };
 }
 
 // ---------- lugar: lição → quiz → atividade ----------
@@ -472,6 +475,7 @@ $('go').onclick = async () => {
     await buildWorld();
     await spawnPlayer();
     ECO.init({ S: () => S, save, hud, scene, colliders, inst, speak, modalOpen, panelOpen, closePanel, lookAt: (x, z) => { if (player) { player.obj.position.set(x + 4, 0, z + 10); snapCam = true; } } });
+    await SCM.init({ S: () => S, save, hud, scene, colliders, inst, speak, loadChar, npcMix, doors, SPOTS, gain: ECO.gain, toast: ECO.toast });
     $('loading').classList.add('hidden');
     requestAnimationFrame(step);
     if (Q.get('auto')) {
@@ -483,4 +487,4 @@ $('go').onclick = async () => {
   } catch (e) { $('loadmsg').textContent = 'Erro ao carregar: ' + e.message; console.error(e); }
 })();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-window.__g = { teleport, doors, eco: ECO._dbg, ECO, S: () => S };
+window.__g = { teleport, doors, eco: ECO._dbg, scm: SCM._dbg, ECO, S: () => S };
