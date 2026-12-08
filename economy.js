@@ -160,6 +160,9 @@ function tick() {
 }
 
 // ---------- carteira ----------
+export const hooks = {};
+export const itemsList = () => ITEMS;
+export const priceOf = (it) => price(it);
 export function openWallet(keep) {
   const s = S(); const band = s.band; const t = tierNow(); const next = TIERS[t];
   const sc = $('pbody').scrollTop;
@@ -180,6 +183,7 @@ export function openWallet(keep) {
   <div class="bar" style="width:100%;height:18px"><i style="width:${pct}%;background:#22c55e"></i></div>
   <p class="tiny">${next ? `Próxima melhoria: ${next.emoji} ${next.name} (${pct}%)` : '🏆 Todas as melhorias construídas!'}</p>
   ${TIERS.map((x, i) => `<div class="kv"><span>${x.emoji} ${x.name}</span><b>${i < t ? '✅ construído' : '🔒 ' + x.need + ' 🏛️'}</b></div>`).join('')}
+  ${hooks.walletExtra ? hooks.walletExtra() : ''}
   <h3>🛍️ Vitrine do Mercadinho</h3>
   <p class="sub">${band === 'a' ? 'Coisas para comprar. Quando muita gente quer, fica mais caro!' : 'Oferta e procura: quando muita gente compra o mesmo item, o preço sobe. Se ninguém compra, entra em liquidação.'}</p>
   ${ITEMS.map((it) => `<div class="row"><div>${it.emoji} <b>${it.name}</b> ${bag[it.id] ? `<small>(você tem ${bag[it.id]})</small>` : ''}<br><small>${tag(it) || 'preço normal'}</small></div><div class="st"><b>${brl(price(it))}</b><br><button class="sm" data-b="${it.id}" ${s.coins < price(it) ? 'disabled' : ''}>Comprar</button>${bag[it.id] ? `<button class="sm" data-s="${it.id}">Vender</button>` : ''}</div></div>`).join('')}
@@ -192,9 +196,11 @@ export function openWallet(keep) {
   mv('t10', () => { s.reserve -= 10; s.coins += 10; C.hud(); C.save(); re(); });
   mv('p10', () => { const n = Math.min(10, s.coins, Math.ceil(s.debt)); s.coins -= n; s.debt = Math.max(0, s.debt - n); C.hud(); C.save(); re(); });
   mv('pall', () => { const n = Math.min(s.coins, Math.ceil(s.debt)); s.coins -= n; s.debt = Math.max(0, s.debt - n); C.hud(); C.save(); re(); });
+  const doBuy = (it, pr) => { if (s.coins < pr) return; s.coins -= pr; bag[it.id] = (bag[it.id] || 0) + 1; demand[it.id] = Math.min(6, demand[it.id] + 1);
+    addCity(Math.floor(pr * TAX), true); C.hud(); C.save(); toast(`Você comprou ${it.emoji} ${it.name} por ${pr} 🪙 (imposto ${Math.floor(pr * TAX)} foi para a cidade)`); re(); };
   p.querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => { const it = ITEMS.find((i) => i.id === b.dataset.b); const pr = price(it);
-    if (s.coins < pr) return; s.coins -= pr; bag[it.id] = (bag[it.id] || 0) + 1; demand[it.id] = Math.min(6, demand[it.id] + 1);
-    addCity(Math.floor(pr * TAX), true); C.hud(); C.save(); toast(`Você comprou ${it.emoji} ${it.name} por ${pr} 🪙 (imposto ${Math.floor(pr * TAX)} foi para a cidade)`); re(); }));
+    if (s.coins < pr) return; if (hooks.impulse && hooks.impulse(it, pr, () => doBuy(it, pr), re)) return; doBuy(it, pr); }));
+  if (hooks.walletBind) hooks.walletBind(p, re, doBuy);
   p.querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => { const it = ITEMS.find((i) => i.id === b.dataset.s); const pr = price(it);
     if (!bag[it.id]) return; const tx = Math.floor(pr * TAX); bag[it.id]--; s.coins += pr - tx; demand[it.id] = Math.max(-3, demand[it.id] - 1);
     addCity(tx, true); C.hud(); C.save(); toast(`Você vendeu ${it.emoji} ${it.name} e recebeu ${pr - tx} 🪙 (imposto ${tx})`); re(); }));

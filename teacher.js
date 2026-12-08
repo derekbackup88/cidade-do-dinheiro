@@ -33,6 +33,7 @@ function pinGate(next) {
   };
 }
 function closeP() { delete $('pbody').dataset.t; C.closePanel(); }
+const ECO_S = () => C.S();
 let sel = 'inflacao', dur = 180;
 function panel() {
   const st = ECO.macroState(); const p = $('pbody');
@@ -51,6 +52,7 @@ function panel() {
   <input type="range" class="slider" id="sl" min="2" max="20" step="0.5" value="${st.selic}">
   <button class="big alt" id="ap">Aplicar Selic</button><button class="sm" id="rs">Voltar para 10,5%</button>
   <p class="tiny">Selic alta: a reserva e o Tesouro rendem mais, e empréstimos e dívidas ficam mais caros. Selic baixa: o contrário. Pergunte: quem ganha e quem perde?</p>
+  <h3>Modo aula (Teste da Espera)</h3><p class="tiny">Liga: a espera da lista de desejos vira 3 minutos em vez de 1 dia. Vale neste aparelho.</p><button class="big alt" id="au">${ECO_S().aula ? '🎓 Modo aula LIGADO (tocar para desligar)' : 'Ligar modo aula'}</button>
   <button class="sm" id="cp">Trocar PIN</button>`;
   p.dataset.t = 1; $('panel').classList.remove('hidden'); $('x').onclick = closeP;
   p.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => { sel = b.dataset.e; panel(); }));
@@ -60,6 +62,7 @@ function panel() {
   $('sl').oninput = () => { $('sv').textContent = String($('sl').value).replace('.', ',') + '% ao ano'; };
   $('ap').onclick = () => { ECO.setSelic(+$('sl').value); C.toast(`🏦 Selic agora em ${String($('sl').value).replace('.', ',')}% ao ano`); panel(); tick(); };
   $('rs').onclick = () => { ECO.setSelic(10.5); panel(); tick(); };
+  $('au').onclick = () => { const x = C.S(); x.aula = !x.aula; C.save(); C.toast(x.aula ? '🎓 Modo aula ligado: espera de 3 minutos.' : 'Modo aula desligado: espera de 1 dia.'); panel(); };
   $('cp').onclick = () => { try { localStorage.removeItem(PINK); } catch (e) {} pinGate(panel); };
 }
 export function open() { pinGate(panel); }

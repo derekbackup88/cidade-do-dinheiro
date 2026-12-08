@@ -7,6 +7,7 @@ import * as DST from './districts.js';
 import * as AV from './avatar.js';
 import * as TCH from './teacher.js';
 import * as CLS from './class.js';
+import * as CON from './consumo.js';
 const SPOTS = {};
 
 const $ = (id) => document.getElementById(id);
@@ -490,11 +491,12 @@ $('go').onclick = async () => {
     await buildWorld();
     await spawnPlayer();
     ECO.init({ S: () => S, save, hud, scene, colliders, inst, speak, modalOpen, panelOpen, closePanel, lookAt: (x, z) => { if (player) { player.obj.position.set(x + 4, 0, z + 10); snapCam = true; } } });
-    TCH.init({ S: () => S, closePanel, toast: ECO.toast, speak });
+    TCH.init({ S: () => S, save, closePanel, toast: ECO.toast, speak });
     CLS.init({ S: () => S, save, hud, closePanel, reloadAvatar: () => AV.apply(player) });
     AV.init({ S: () => S, save, hud, closePanel, toast: ECO.toast, taxOn: ECO.taxOn, player: () => player }); AV.apply(player);
     await DST.init({ S: () => S, scene, colliders, inst, doors, markers, labelSprite });
     await SCM.init({ S: () => S, save, hud, scene, colliders, inst, speak, loadChar, npcMix, doors, SPOTS, gain: ECO.gain, toast: ECO.toast });
+    await CON.init({ S: () => S, save, hud, scene, colliders, inst, doors, SPOTS });
     $('loading').classList.add('hidden');
     requestAnimationFrame(step);
     if (Q.get('auto')) {

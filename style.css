@@ -47,3 +47,4 @@ h3{margin:16px 0 4px;font-size:18px}.seg button:disabled{opacity:.4}
 #zone{position:absolute;top:100px;left:8px;font-size:13px;font-weight:700}
 .screen.sheet{align-items:flex-end;background:transparent;pointer-events:none;padding:0}.screen.sheet .card{pointer-events:auto;max-height:50%;border-radius:22px 22px 0 0;width:min(620px,100%)}.sw{display:inline-block;width:18px;height:18px;border-radius:5px;vertical-align:-3px;border:2px solid #0002}.tabs button{font-size:22px;padding:8px}
 #macro{position:absolute;top:130px;left:8px;font-size:13px;font-weight:800;background:#fde68af0}
+.sale{border-radius:14px;padding:14px;text-align:center;font-size:19px;margin:8px 0;border:3px dashed #7f1d1d}.sale.red{background:#fee2e2;color:#7f1d1d}.sale.yel{background:#fef9c3;color:#713f12}.sale b{font-size:22px}
