@@ -1,0 +1,3 @@
+3D models: Kenney (www.kenney.nl), licenca CC0 1.0 (dominio publico):
+City Kit Suburban, City Kit Commercial, City Kit Roads, Blocky Characters.
+three.js (MIT): https://threejs.org

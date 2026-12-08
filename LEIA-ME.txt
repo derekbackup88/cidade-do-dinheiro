@@ -1,0 +1,10 @@
+Cidade do Dinheiro (v1) - PWA de educacao financeira, 4 a 14 anos
+
+Como rodar:
+1) Teste local: dentro desta pasta, rode "python3 -m http.server 8000" e abra http://localhost:8000
+2) Para instalar no celular (PWA) precisa de HTTPS: suba a pasta inteira em Netlify (arrastar e soltar), Vercel, Cloudflare Pages ou GitHub Pages.
+   Depois abra o endereco no Chrome do celular e use "Adicionar a tela inicial".
+
+Controles: setas ou WASD (computador); joystick na tela (celular). Enter ou botao "Entrar" para entrar nos lugares.
+Progresso salvo no proprio aparelho (localStorage).
+Modelos 3D: Kenney (CC0). three.js (MIT). Veja LICENSES.txt.
