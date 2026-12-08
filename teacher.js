@@ -10,7 +10,7 @@ const EVS = {
 };
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const showModal = (html) => { const m = $('mbody'); m.className = 'card wide band-' + C.S().band; m.innerHTML = html; $('modal').classList.remove('hidden'); return m; };
-function announce(key) {
+export function announce(key) {
   const e = EVS[key];
   showModal(`<h2>${e.emoji} ${e.name.toUpperCase()}!</h2><p class="lesson">${e.msg}</p><button class="sm" id="sp">🔊 Ouvir</button><button class="big alt" id="ok">Entendi ▶</button>`);
   $('sp').onclick = () => C.speak(e.name + '. ' + e.msg); $('ok').onclick = () => { $('modal').classList.add('hidden'); try { speechSynthesis.cancel(); } catch (x) {} };
